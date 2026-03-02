@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشروع ختمة القرآن</title>
+
+    <!-- Google Fonts for UI (Cairo) and Arabic Text (Amiri) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Firebase SDK (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <!-- Tailwind CSS for Modern Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Configuration & Custom Styles -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        dark: {
+                            bg: '#0f172a',    // slate-900
+                            card: '#1e293b',  // slate-800
+                            hover: '#334155', // slate-700
+                        },
+                        accent: {
+                            gold: '#fbbf24',  // amber-400
+                            emerald: '#10b981', // emerald-500
+                            emeraldHover: '#059669', // emerald-600
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles & Utilities */
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Smooth View Transitions */
+        .view-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        .view-section.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Arabic Typography Formatting */
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+            line-height: 2.5;
+            text-align: justify;
+        }
+
+        .ayah-end {
+            color: #fbbf24;
+            margin: 0 8px;
+            font-size: 1.1em;
+            display: inline-block;
+        }
+
+        .surah-header {
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent);
+            border-top: 1px solid rgba(16, 185, 129, 0.3);
+            border-bottom: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Loader Animation */
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #10b981;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen selection:bg-accent-emerald selection:text-white pb-12">
+
+    <!-- VIEW 1: MAIN HOME PAGE -->
+    <section id="home-view" class="view-section active">
+        <!-- Responsive Banner -->
+        <div class="w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-[21/7] relative overflow-hidden">
+            <!-- Placeholder Image: Beautiful Islamic Geometry/Architecture -->
+            <img src="Banner.jpg" alt="صورة غلاف القرآن"
+                class="w-full h-full object-cover object-right md:object-center absolute inset-0 z-0 opacity-60">
+            <div class="absolute inset-0 bg-gradient-to-t from-dark-bg to-transparent z-10"></div>
+
+            <div
+                class="relative z-20 w-full h-full flex flex-col items-center justify-end sm:pb-8 md:pb-[clamp(1.5rem,5vh,3rem)] px-2 text-center">
+                <h1
+                    class="text-[clamp(2rem,8vw,4rem)] md:text-[clamp(3.5rem,6vw,6rem)] font-bold tracking-tight text-white drop-shadow-lg mb-2 leading-tight">
+                    الختمة القرآنية
+                </h1>
+                <p class="text-slate-300 max-w-2xl mx-auto text-[clamp(0.875rem,2.5vw,1.125rem)] font-light">
+                    ختمة قرآنية على روح الشهيد آية الله السيد علي الخامنئي (رحمه الله)
+                </p>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+
+            <!-- Stats / Info Bar -->
+            <div class="flex justify-between items-center mb-8 pb-4 border-b border-dark-card">
+                <h2 class="text-xl md:text-2xl font-semibold text-slate-200">اختر الجزء</h2>
+                <div
+                    class="bg-dark-card px-4 py-2 rounded-full border border-slate-700 shadow-sm flex items-center gap-2">
+                    <span class="text-sm text-slate-400">المكتمل:</span>
+                    <span id="progress-text" class="text-accent-gold font-bold">0 / 30</span>
+                </div>
+            </div>
+
+            <!-- 30 Juz Grid -->
+            <div id="juz-grid"
+                class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                <!-- Buttons injected via JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- VIEW 2: JUZ READING PAGE -->
+    <section id="juz-view" class="view-section">
+
+        <!-- Sticky Header Nav -->
+        <div class="sticky top-0 w-full bg-dark-bg/95 backdrop-blur-md border-b border-slate-800 z-50">
+            <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+                <button onclick="app.navigateHome()"
+                    class="flex items-center gap-2 text-slate-300 hover:text-white transition-colors group">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5 transform group-hover:translate-x-1 transition-transform rotate-180" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    <span class="font-medium">العودة للقائمة</span>
+                </button>
+                <h2 id="juz-title" class="text-lg md:text-xl font-bold text-accent-gold">الجزء 1</h2>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+
+            <!-- Dedication Message -->
+            <div
+                class="bg-dark-card border border-slate-700 rounded-2xl p-6 text-center shadow-lg mb-8 relative overflow-hidden">
+                <div class="absolute top-0 left-0 -mt-4 -ml-4 w-24 h-24 bg-accent-emerald/10 rounded-full blur-2xl">
+                </div>
+                <p class="text-slate-400 text-sm uppercase tracking-widest mb-2">إهداء</p>
+                <p class="text-xl md:text-2xl font-medium text-white">
+                    هذه الختمة مهداة إلى: <br />
+                    <span class="text-accent-gold mt-2 block">الشهيد آية الله السيد علي الخامنئي (رحمه الله)</span>
+                </p>
+            </div>
+
+            <!-- Top Action Bar -->
+            <div class="flex justify-center mb-8">
+                <button id="btn-complete-top" onclick="app.toggleCurrentJuz()"
+                    class="flex items-center gap-2 px-8 py-3 rounded-full font-semibold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <!-- Icon injected via JS -->
+                    <span id="btn-text-top">تحديد كمكتمل</span>
+                </button>
+            </div>
+
+            <!-- Quran Content Area -->
+            <div class="bg-dark-card rounded-2xl shadow-xl p-6 md:p-10 mb-8 min-h-[400px] border border-slate-800">
+
+                <!-- Loading State -->
+                <div id="loading-state" class="flex flex-col items-center justify-center h-64 gap-4 hidden">
+                    <div class="loader"></div>
+                    <p class="text-slate-400 animate-pulse">جاري تحميل الآيات...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="flex flex-col items-center justify-center h-64 gap-4 hidden text-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-red-400" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <p class="text-red-300">فشل تحميل الآيات. يرجى التحقق من اتصالك بالإنترنت.</p>
+                    <button onclick="app.retryFetch()"
+                        class="mt-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm transition-colors">إعادة
+                        المحاولة</button>
+                </div>
+
+                <!-- Verses Container -->
+                <div id="verses-container" class="arabic-text text-2xl md:text-3xl lg:text-4xl text-slate-100 hidden">
+                    <!-- Verses injected via JS -->
+                </div>
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="flex justify-center mt-8">
+                <button id="btn-complete-bottom" onclick="app.toggleCurrentJuz()"
+                    class="flex items-center gap-2 px-8 py-3 rounded-full font-semibold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <!-- Icon injected via JS -->
+                    <span id="btn-text-bottom">تحديد كمكتمل</span>
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        /**
+         * Vanilla JS Application Logic
+         * Architecture: Single Page Application handling routing, state, and API fetching.
+         */
+        const app = {
+            state: {
+                completedJuz: new Set(), // Using In-Memory state per strict isolation rules
+                lockedJuz: new Set(), // Juz marked by others
+                currentJuzId: null,
+                versesData: null,
+                isLoading: false,
+                isOwner: false,
+                visitorId: null,
+                completedJuzData: {} // Store full doc data { juzId: { visitorId, ... } }
+            },
+
+            config: {
+                apiBaseUrl: 'https://api.alquran.cloud/v1/juz',
+                // --- PASTE YOUR FIREBASE CONFIG HERE ---
+                firebase: {
+                    apiKey: "AIzaSyC5qVxdnF1DwDJIqKOj8pIZuJ340WoAizQ",
+                    authDomain: "khamenei-quran.firebaseapp.com",
+                    projectId: "khamenei-quran",
+                    storageBucket: "khamenei-quran.firebasestorage.app",
+                    messagingSenderId: "569353136170",
+                    appId: "1:569353136170:web:c686a1e14c17fcf526bb53"
+                }
+            },
+
+            db: null,
+            auth: null,
+
+            elements: {
+                homeView: document.getElementById('home-view'),
+                juzView: document.getElementById('juz-view'),
+                juzGrid: document.getElementById('juz-grid'),
+                progressText: document.getElementById('progress-text'),
+                juzTitle: document.getElementById('juz-title'),
+                versesContainer: document.getElementById('verses-container'),
+                loadingState: document.getElementById('loading-state'),
+                errorState: document.getElementById('error-state'),
+                btnTop: document.getElementById('btn-complete-top'),
+                btnBottom: document.getElementById('btn-complete-bottom'),
+            },
+
+            // --- SVGs for UI ---
+            icons: {
+                check: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`,
+                circle: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+            },
+
+            // --- Initialization ---
+            init() {
+                this.initVisitorId();
+                this.initFirebase();
+                this.renderGrid();
+                this.updateProgress();
+                this.setupAdminShortcut();
+            },
+
+            initVisitorId() {
+                const getCookie = (name) => {
+                    const nameEQ = name + "=";
+                    const ca = document.cookie.split(';');
+                    for (let i = 0; i < ca.length; i++) {
+                        let c = ca[i];
+                        while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+                        if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+                    }
+                    return null;
+                };
+
+                const setCookie = (name, value, days) => {
+                    const d = new Date();
+                    d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
+                    const expires = "expires=" + d.toUTCString();
+                    document.cookie = name + "=" + value + ";" + expires + ";path=/;SameSite=Lax";
+                };
+
+                let id = getCookie('quran_visitor_id');
+                if (!id) {
+                    id = 'v_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+                    setCookie('quran_visitor_id', id, 365);
+                    console.log("New VisitorID generated and saved to cookie:", id);
+                } else {
+                    console.log("VisitorID loaded from existing cookie:", id);
+                }
+                this.state.visitorId = id;
+            },
+
+            initFirebase() {
+                if (this.config.firebase.apiKey === "YOUR_API_KEY") {
+                    console.warn("Firebase config not found. Using local state only.");
+                    return;
+                }
+                firebase.initializeApp(this.config.firebase);
+                this.db = firebase.firestore();
+                this.auth = firebase.auth();
+
+                // Listen for changes
+                this.db.collection("juz_completions").onSnapshot((snapshot) => {
+                    this.state.completedJuz.clear();
+                    this.state.completedJuzData = {};
+                    snapshot.forEach(doc => {
+                        const id = parseInt(doc.id);
+                        this.state.completedJuz.add(id);
+                        this.state.completedJuzData[id] = doc.data();
+                    });
+                    this.renderGrid();
+                    this.updateProgress();
+                    if (this.state.currentJuzId) this.updateCompletionButtons();
+                });
+
+                // Check auth status
+                this.auth.onAuthStateChanged(user => {
+                    this.state.isOwner = !!user;
+                    if (this.state.currentJuzId) this.updateCompletionButtons();
+                });
+            },
+
+            // Hidden shortcut to login (triple tap on banner title)
+            setupAdminShortcut() {
+                let taps = 0;
+                const h1 = document.querySelector('h1');
+                if (h1) {
+                    h1.addEventListener('click', () => {
+                        taps++;
+                        if (taps === 5) {
+                            taps = 0;
+                            this.adminLogin();
+                        }
+                    });
+                }
+            },
+
+            async adminLogin() {
+                const email = prompt("بريد المسؤول:");
+                const pass = prompt("كلمة المرور:");
+                if (email && pass) {
+                    try {
+                        await this.auth.signInWithEmailAndPassword(email, pass);
+                        alert("تم تسجيل الدخول كمسؤول. يمكنك الآن حذف الختمات.");
+                    } catch (e) {
+                        alert("فشل الدخول.");
+                    }
+                }
+            },
+
+            // --- Rendering Views ---
+            renderGrid() {
+                this.elements.juzGrid.innerHTML = '';
+
+                for (let i = 1; i <= 30; i++) {
+                    const isCompleted = this.state.completedJuz.has(i);
+                    const btn = document.createElement('button');
+
+                    // Base classes for the card
+                    btn.className = `
+                        relative group overflow-hidden rounded-xl p-6 text-center transition-all duration-300
+                        flex flex-col items-center justify-center gap-3 border shadow-sm
+                        ${isCompleted
+                            ? 'bg-accent-emerald/10 border-accent-emerald/50 hover:bg-accent-emerald/20'
+                            : 'bg-dark-card border-slate-700 hover:border-slate-500 hover:bg-dark-hover hover:-translate-y-1'
+                        }
+                    `;
+
+                    btn.onclick = () => this.openJuz(i);
+
+                    // Content inside button
+                    btn.innerHTML = `
+                        <div class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-1">الجزء</div>
+                        <div class="text-3xl font-bold ${isCompleted ? 'text-accent-emerald' : 'text-white'}">${i}</div>
+                        
+                        <!-- Completion Indicator -->
+                        <div class="${isCompleted ? 'opacity-100 scale-100' : 'opacity-0 scale-50'} transition-all duration-300 absolute top-3 left-3 text-accent-emerald">
+                            ${this.icons.check}
+                        </div>
+                    `;
+
+                    this.elements.juzGrid.appendChild(btn);
+                }
+            },
+
+            updateProgress() {
+                const total = this.state.completedJuz.size;
+                this.elements.progressText.innerText = `${total} / 30`;
+            },
+
+            // --- Navigation ---
+            openJuz(id) {
+                this.state.currentJuzId = id;
+                this.elements.juzTitle.innerText = `الجزء ${id}`;
+
+                // Toggle Views
+                this.elements.homeView.classList.remove('active');
+                setTimeout(() => {
+                    this.elements.juzView.classList.add('active');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 50); // slight delay for smooth cross-fade
+
+                this.updateCompletionButtons();
+                this.fetchJuzData(id);
+            },
+
+            navigateHome() {
+                this.state.currentJuzId = null;
+
+                // Toggle Views
+                this.elements.juzView.classList.remove('active');
+                setTimeout(() => {
+                    this.elements.homeView.classList.add('active');
+                    this.renderGrid(); // Re-render grid to reflect any state changes
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 50);
+            },
+
+            // --- Data Fetching ---
+            async fetchJuzData(id) {
+                // Set Loading UI
+                this.elements.versesContainer.classList.add('hidden');
+                this.elements.errorState.classList.add('hidden');
+                this.elements.loadingState.classList.remove('hidden');
+
+                try {
+                    const response = await fetch(`${this.config.apiBaseUrl}/${id}/quran-uthmani`);
+                    if (!response.ok) throw new Error('Network response was not ok');
+
+                    const data = await response.json();
+                    this.state.versesData = data.data.ayahs;
+                    this.renderVerses();
+
+                } catch (error) {
+                    console.error('Error fetching Juz data:', error);
+                    this.elements.loadingState.classList.add('hidden');
+                    this.elements.errorState.classList.remove('hidden');
+                }
+            },
+
+            retryFetch() {
+                if (this.state.currentJuzId) {
+                    this.fetchJuzData(this.state.currentJuzId);
+                }
+            },
+
+            // --- Formatting & Content Rendering ---
+
+            // Convert standard numbers to Arabic Numerals
+            toArabicNumber(num) {
+                return num.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+            },
+
+            renderVerses() {
+                if (!this.state.versesData) return;
+
+                let htmlContent = '';
+                let currentSurahName = '';
+
+                this.state.versesData.forEach(ayah => {
+                    // Check if we are starting a new Surah within this Juz
+                    if (ayah.surah.name !== currentSurahName) {
+                        currentSurahName = ayah.surah.name;
+                        htmlContent += `
+                            <div class="surah-header text-center py-6 my-8 rounded-lg">
+                                <h3 class="text-3xl md:text-4xl text-accent-gold font-bold">${currentSurahName}</h3>
+                            </div>
+                        `;
+                    }
+
+                    // Clean up Bismillah if it's attached to the first Ayah but not Al-Fatiha
+                    let text = ayah.text;
+                    const bismillah = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+
+                    if (ayah.numberInSurah === 1 && ayah.surah.number !== 1 && text.startsWith(bismillah)) {
+                        text = text.replace(bismillah, "").trim();
+                        // Add Bismillah as a separate block if needed, but standard mushaf styling usually includes it in the header.
+                        htmlContent += `<div class="text-center text-2xl text-slate-300 mb-6">${bismillah}</div>`;
+                    }
+
+                    // Append Ayah with Arabic Numeral marker
+                    htmlContent += `
+                        <span class="inline leading-loose">
+                            ${text} <span class="ayah-end">﴿${this.toArabicNumber(ayah.numberInSurah)}﴾</span>
+                        </span>
+                    `;
+                });
+
+                this.elements.versesContainer.innerHTML = htmlContent;
+
+                // Update UI States
+                this.elements.loadingState.classList.add('hidden');
+                this.elements.versesContainer.classList.remove('hidden');
+            },
+
+            // --- State Management ---
+            async toggleCurrentJuz() {
+                const id = this.state.currentJuzId;
+                if (!id) return;
+
+                const isCompleted = this.state.completedJuz.has(id);
+                console.log("--- Toggle Action ---");
+                console.log("Juz:", id, "| State:", isCompleted ? "Completed" : "Not Completed");
+                console.log("My Cookie ID:", this.state.visitorId);
+
+                if (this.db) {
+                    try {
+                        const docRef = this.db.collection("juz_completions").doc(id.toString());
+
+                        if (isCompleted) {
+                            const docData = this.state.completedJuzData[id];
+                            const storedId = docData ? docData.visitorId : null;
+                            console.log("Database ID for this Juz:", storedId);
+
+                            // Allow delete if Owner OR Visitor matches
+                            if (this.state.isOwner || (storedId === this.state.visitorId)) {
+                                console.log("Identity verified. Sending Delete request to Firestore...");
+                                await docRef.delete();
+                                console.log("Firestore Delete SUCCESS.");
+                            } else {
+                                console.warn("Identity mismatch. Blocked.");
+                                alert("لا يمكن إلغاء اكمال هذا الجزء إلا من قبل الشخص الذي أتمه أو المسؤول.");
+                            }
+                        } else {
+                            console.log("Sending Set request to Firestore...");
+                            await docRef.set({
+                                completedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                                visitorId: this.state.visitorId
+                            });
+                            console.log("Firestore Set SUCCESS.");
+                        }
+                    } catch (error) {
+                        console.error("CRITICAL ERROR: Firestore operation failed.", error);
+                        if (error.code === 'permission-denied') {
+                            alert("خطأ: تم رفض العملية من قبل الخادم. يرجى التأكد من تحديث Security Rules في Firebase.");
+                        } else {
+                            alert("فشل تحديث البيانات. يرجى التأكد من اتصالك بالإنترنت.");
+                        }
+                    }
+                } else {
+                    console.log("No DB connection - Falling back to local state.");
+                    if (isCompleted) {
+                        this.state.completedJuz.delete(id);
+                    } else {
+                        this.state.completedJuz.add(id);
+                    }
+                    this.updateCompletionButtons();
+                    this.updateProgress();
+                }
+            },
+
+            updateCompletionButtons() {
+                const isCompleted = this.state.completedJuz.has(this.state.currentJuzId);
+                const btns = [this.elements.btnTop, this.elements.btnBottom];
+
+                btns.forEach(btn => {
+                    if (isCompleted) {
+                        // Completed Style
+                        btn.className = "flex items-center justify-center gap-2 w-full md:w-auto px-8 py-3 rounded-full font-semibold transition-all duration-300 shadow-lg transform hover:-translate-y-0.5 bg-dark-bg border-2 border-accent-emerald text-accent-emerald";
+                        btn.innerHTML = `${this.icons.check} <span>مكتمل</span>`;
+                    } else {
+                        // Default Style
+                        btn.className = "flex items-center justify-center gap-2 w-full md:w-auto px-8 py-3 rounded-full font-semibold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 bg-accent-emerald hover:bg-accent-emeraldHover text-white border-2 border-transparent";
+                        btn.innerHTML = `${this.icons.circle} <span>تحديد كمكتمل</span>`;
+                    }
+                });
+            }
+        };
+
+        // Initialize App on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+
+</html>
